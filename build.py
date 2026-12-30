@@ -184,6 +184,8 @@ def main():
             span = f"{eps[0]}–{eps[-1]}" if len(eps) > 1 else f"{eps[0]}" if eps else ""
             missing = "subs missing" in cut["tags"].lower()
             sub = subtitles.get(cut["label"].lower())
+            # With subtitles from here, the file's own "[Subs Missing]" is no longer true.
+            name = re.sub(r"\[subs missing\]", "[en]", cut["name"], flags=re.I) if sub else cut["name"]
             facts = [f"Anime {span}" if span else "", "Dual audio" if "dual" in cut["tags"].lower() else "English audio"]
             notes = ["No subtitles yet" if missing and not sub else "", guide if n == 1 else ""]
             text = " ".join(dict.fromkeys(filter(None, (v.get("overview") or v.get("description") for v in known))))
@@ -205,9 +207,9 @@ def main():
             size = sizes[cut["file"]]
             stream = {
                 "name": "Fun Pace\n1080p" if "1080p" in cut["tags"] else "Fun Pace",
-                "description": f"{cut['name']}\n{facts[1]}" + (f" • {size / 1e6:.0f} MB" if size else "") + " • Google Drive",
+                "description": f"{name}\n{facts[1]}" + (f" • {size / 1e6:.0f} MB" if size else "") + " • Google Drive",
                 "url": download_url(cut["file"]),
-                "behaviorHints": {"notWebReady": True, "bingeGroup": "fun-pace", "filename": cut["name"], **({"videoSize": size} if size else {})},
+                "behaviorHints": {"notWebReady": True, "bingeGroup": "fun-pace", "filename": name, **({"videoSize": size} if size else {})},
             }
             if sub:
                 write(f"subtitles/{cut['id']}.ass", get(sub)[0])
