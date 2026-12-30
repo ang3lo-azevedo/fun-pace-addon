@@ -34,6 +34,12 @@ SUBTITLES = "ang3lo-azevedo/fun-pace-public-subtitles"
 ANIME = "tt0388629"
 POSTERS = "https://cdn.jsdelivr.net/gh/6ip/onepace-assets-prm@main/public"
 META = "funpace"
+OWN_POSTERS = "https://raw.githubusercontent.com/ang3lo-azevedo/AIOStreams-config/main/anime-edits/posters"
+# The arcs with a poster there (AIOStreams-config/scripts/edit_posters.py)
+ARC_POSTERS = {
+    "best_cook_of_the_east_blue", "warship_island", "nanohana_sandora_desert", "straw_hats_daily", "goat_island", "rainbow_mist", "marine_base_g_8",
+    "oceans_dream", "foxys_return", "before_the_voyage", "ice_hunters", "spa_island_vacation", "brooks_struggle", "little_east_blue",
+}
 
 # The anime episodes in each cut, where known: found by matching their audio, or from the notes.
 # An episode shared by two cuts is in the one where it ends. Other arcs are spread over their cuts, see spread().
@@ -140,9 +146,16 @@ def write(path, content):
         f.write(content if isinstance(content, bytes) else json.dumps(content, ensure_ascii=False, separators=(",", ":")).encode())
 
 
+def arc_poster(arc, other):
+    """The arc's own poster (AIOStreams-config/scripts/edit_posters.py), or else another"""
+    name = re.sub(r"[^a-z0-9]+", "_", re.sub("['’]", "", arc.lower())).strip("_")
+    return f"{OWN_POSTERS}/seasons/funpace/{name}.jpg" if name in ARC_POSTERS else other
+
+
 def main():
     with ThreadPoolExecutor(6) as pool:
         sheet, subtitles = pool.submit(read_sheet), pool.submit(read_subtitles)
+        stills = pool.submit(lambda: [(e["image"] or {}).get("original") for e in json.loads(get("https://api.tvmaze.com/shows/1505/episodes")[0])])
         cinemeta = pool.submit(lambda: json.loads(get(f"https://v3-cinemeta.strem.io/meta/series/{ANIME}.json")[0])["meta"]["videos"])
         groups = [f for f in listing(FOLDER) if f[2]]
         folders = [f for files in pool.map(lambda g: listing(g[0]), groups) for f in files if f[2]]
@@ -153,7 +166,7 @@ def main():
         contents = list(pool.map(lambda x: listing(x[2]), folders))
         files = {i: name for c in contents for i, name, is_dir in c if not is_dir and re.search(r"\.(mkv|mp4)$", name)}
         sizes = dict(zip(files, pool.map(size_of, files)))
-        sheet, subtitles, cinemeta = sheet.result(), subtitles.result(), cinemeta.result()
+        sheet, subtitles, cinemeta, stills = sheet.result(), subtitles.result(), cinemeta.result(), stills.result()
     ordered = sorted((v for v in cinemeta if v["season"] > 0), key=lambda v: (v["season"], v["episode"]))
     anime = dict(zip((n for n in itertools.count(1) if n not in NOT_IN_CINEMETA), ordered))
 
@@ -184,7 +197,7 @@ def main():
         guide = " ".join(info["guide"]).replace("OnePace", "One Pace").replace("FunPace", "Fun Pace")
         season = len(seasons) + 1
         art = ARC_POSTER.get(number.split(".")[0])
-        seasons.append({"season": season, "name": arc_name, "overview": guide, "poster": f"{POSTERS}/poster-s/poster-s{art:02}.jpg" if art else f"{POSTERS}/poster.jpg"})
+        seasons.append({"season": season, "name": arc_name, "overview": guide, "poster": arc_poster(arc_name, f"{POSTERS}/poster-s/poster-s{art:02}.jpg" if art else f"{POSTERS}/poster.jpg")})
         for n, (cut, eps) in enumerate(zip(cuts, covers), 1):
             known = [anime[e] for e in eps if e in anime]
             span = f"{eps[0]}–{eps[-1]}" if len(eps) > 1 else f"{eps[0]}" if eps else ""
@@ -203,8 +216,9 @@ def main():
                 "released": known[-1]["released"] if known else "2024-01-01T00:00:00.000Z",
                 "overview": "\n".join(filter(None, [" • ".join(filter(None, facts)), *notes, text])),
             }
-            if known and known[0].get("thumbnail"):
-                video["thumbnail"] = known[0]["thumbnail"]
+            # TVmaze's picture, as Cinemeta's are often gone
+            if picture := next((stills[e - 1] for e in eps if e <= len(stills) and stills[e - 1]), None) or (known[0].get("thumbnail") if known else None):
+                video["thumbnail"] = picture
             if info["minutes"]:
                 video["runtime"] = f"{round(info['minutes'] / len(cuts))} min"
             videos.append(video)
@@ -237,7 +251,7 @@ def main():
         "id": META,
         "type": "series",
         "name": "Fun Pace",
-        "poster": f"https://raw.githubusercontent.com/ang3lo-azevedo/AIOStreams-config/main/anime-edits/posters/{META}.jpg",
+        "poster": f"{OWN_POSTERS}/{META}.jpg",
         "background": f"https://images.metahub.space/background/medium/{ANIME}/img",
         "genres": ["Animation", "Action", "Adventure"],
         "description": "One Piece's filler arcs, cut to fit between One Pace's: no repeated scenes, no recaps and no spoilers in the intros. A fan edit, not affiliated with One Pace.",
