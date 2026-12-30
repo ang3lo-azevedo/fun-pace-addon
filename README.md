@@ -23,8 +23,8 @@ or the sheet cannot be read, the last good version stays.
 - Episode ids come from the file names without the version (`fp_ice_hunter_01`), so a new version
   is still the same episode.
 - `trakt.json` says which One Piece episodes on Trakt each cut replaces. The project says it per
-  arc, so where an arc has fewer cuts than episodes they are spread evenly over them.
-- `COVERS` in `build.py` corrects the sheet where needed.
+  arc; `COVERS` in `build.py` has it per cut where it is known. In the other arcs the episodes are
+  spread evenly over the cuts.
 
 ```bash
 python3 -I build.py   # writes dist/

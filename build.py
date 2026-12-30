@@ -35,9 +35,13 @@ ANIME = "tt0388629"
 POSTERS = "https://cdn.jsdelivr.net/gh/6ip/onepace-assets-prm@main/public"
 META = "funpace"
 
-# Arcs whose anime episodes the sheet has wrong, or that are known cut by cut.
+# The anime episodes in each cut, where known: found by matching their audio, or from the notes.
+# An episode shared by two cuts is in the one where it ends. Other arcs are spread over their cuts, see spread().
 COVERS = {
-    "8.1": [range(54, 62)],
+    "8.1": [(54,), (55, 56), (57, 58), (59,), (60, 61)],
+    "14.0": [(93,), (98,), (102,), (99,), (101,)],
+    "14.2": [(136,), (137, 138)],
+    "14.3": [(139,), (140, 141), (142, 143)],
     "16.1": [(196, 197), (198, 199), (200, 201), (202, 203), (204, 205), (206,)],
 }
 # The One Pace arc each folder belongs to -> its season poster there.
@@ -118,12 +122,13 @@ def read_subtitles():
     out = {}
     headers = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"} if os.environ.get("GITHUB_TOKEN") else {}
     for release in json.loads(get(f"https://api.github.com/repos/{SUBTITLES}/releases?per_page=100", headers)[0]):
-        # So far only Straw Hats Daily, whose releases are called just "Episode 01: ...".
-        found = re.match(r"(?:(.+?) )?Episode (\d+):", release["name"] or "")
+        # "Marine Base G-8 01: The Ghosting Merry"; Straw Hats Daily's are just "Episode 01: ...".
+        found = re.match(r"(.+?) (\d+(?:\.\d+)?): ", release["name"] or "")
         files = [a for a in release["assets"] if a["name"].endswith(".ass") and "retimed" in a["name"]]
         if found and files:
             newest = max(files, key=lambda a: a["updated_at"])
-            out[f"{(found[1] or 'Straw Hats Daily').lower()} {found[2]}"] = newest["browser_download_url"]
+            series = "Straw Hats Daily" if found[1] == "Episode" else found[1]
+            out[f"{series.lower()} {found[2]}"] = newest["browser_download_url"]
     return out
 
 
