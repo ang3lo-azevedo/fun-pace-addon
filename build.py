@@ -237,7 +237,7 @@ def main():
         "id": META,
         "type": "series",
         "name": "Fun Pace",
-        "poster": f"{POSTERS}/poster.jpg",
+        "poster": f"https://raw.githubusercontent.com/ang3lo-azevedo/AIOStreams-config/main/anime-edits/posters/{META}.jpg",
         "background": f"https://images.metahub.space/background/medium/{ANIME}/img",
         "genres": ["Animation", "Action", "Adventure"],
         "description": "One Piece's filler arcs, cut to fit between One Pace's: no repeated scenes, no recaps and no spoilers in the intros. A fan edit, not affiliated with One Pace.",
