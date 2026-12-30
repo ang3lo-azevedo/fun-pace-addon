@@ -73,8 +73,9 @@ def listing(folder):
     return [(i, html.unescape(name).strip(), "/folders/" in link) for i, link, name in rows]
 
 
-def download_url(file):
-    return f"https://drive.usercontent.google.com/download?id={file}&export=download&confirm=t"
+def download_url(file, name=""):
+    """Google ignores the name; it is there for players that only see the address."""
+    return f"https://drive.usercontent.google.com/download?id={file}&export=download&confirm=t" + (f"&name={urllib.parse.quote(name)}" if name else "")
 
 
 def size_of(file):
@@ -213,7 +214,7 @@ def main():
             stream = {
                 "name": "Fun Pace\n1080p" if "1080p" in cut["tags"] else "Fun Pace",
                 "description": f"{name}\n{facts[1]}" + (f" • {size / 1e6:.0f} MB" if size else "") + " • Google Drive",
-                "url": download_url(cut["file"]),
+                "url": download_url(cut["file"], name),
                 "behaviorHints": {"notWebReady": True, "bingeGroup": "fun-pace", "filename": name, **({"videoSize": size} if size else {})},
             }
             if sub:
