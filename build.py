@@ -149,7 +149,7 @@ def write(path, content):
 def arc_poster(arc, other):
     """The arc's own poster (AIOStreams-config/scripts/edit_posters.py), or else another"""
     name = re.sub(r"[^a-z0-9]+", "_", re.sub("['’]", "", arc.lower())).strip("_")
-    return f"{OWN_POSTERS}/seasons/funpace/{name}.jpg" if name in ARC_POSTERS else other
+    return f"{OWN_POSTERS}/seasons/funpace/{name}.jpg?v=2" if name in ARC_POSTERS else other
 
 
 def main():
@@ -251,7 +251,7 @@ def main():
         "id": META,
         "type": "series",
         "name": "Fun Pace",
-        "poster": f"{OWN_POSTERS}/{META}.jpg",
+        "poster": f"{OWN_POSTERS}/{META}.jpg?v=2",
         "background": f"https://images.metahub.space/background/medium/{ANIME}/img",
         "genres": ["Animation", "Action", "Adventure"],
         "description": "One Piece's filler arcs, cut to fit between One Pace's: no repeated scenes, no recaps and no spoilers in the intros. A fan edit, not affiliated with One Pace.",
