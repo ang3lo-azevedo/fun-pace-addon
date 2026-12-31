@@ -12,7 +12,7 @@ debrid service is needed. Google blocks a file for a while when it is played too
 
 Episodes published without subtitles get the English ones from
 [fun-pace-public-subtitles](https://github.com/ang3lo-azevedo/fun-pace-public-subtitles) once they
-have a release there.
+have a release there. The addon puts One Pace's fonts inside those files, so they look like One Pace's own.
 
 ## How it works
 

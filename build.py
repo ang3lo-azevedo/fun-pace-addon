@@ -31,6 +31,8 @@ SITE = "https://ang3lo-azevedo.github.io/fun-pace-addon"
 FOLDER = "1wglxsln46TVM4LFOo4kVK910fyfl-fWS"
 SHEET = "1LYxp1i5FldNiKdL8BKaQ3T8EeueCSpgDWvN51kCBcKI"
 SUBTITLES = "ang3lo-azevedo/fun-pace-public-subtitles"
+# One Pace's fonts, which those subtitles use: dialogue, its italics, and the opening's lyrics
+FONTS = ["ImpressBT-Pace-Regular.ttf", "ImpressBT-Pace-Italics.ttf", "Duality.ttf"]
 ANIME = "tt0388629"
 POSTERS = "https://cdn.jsdelivr.net/gh/6ip/onepace-assets-prm@main/public"
 META = "funpace"
@@ -139,6 +141,30 @@ def read_subtitles():
     return out
 
 
+def font_section():
+    """The [Fonts] part of an .ass file: 3 bytes as 4 characters, each 6 bits + 33."""
+    out = "[Fonts]\n"
+    for name in FONTS:
+        data = get(f"https://raw.githubusercontent.com/{SUBTITLES}/main/input/fonts/{name}")[0]
+        if data[:4] != b"\0\1\0\0":
+            raise ValueError(f"{name} is not a font")
+        text = ""
+        for i in range(0, len(data), 3):
+            part = data[i:i + 3]
+            bits = int.from_bytes(part.ljust(3, b"\0"), "big")
+            text += "".join(chr((bits >> shift & 63) + 33) for shift in (18, 12, 6, 0)[:len(part) + 1])
+        out += f"fontname: {name}\n" + "\n".join(text[i:i + 80] for i in range(0, len(text), 80)) + "\n"
+    return out + "\n"
+
+
+def with_fonts(ass, fonts):
+    """Players only have these fonts when the file brings them; without, they show another one."""
+    text = ass.decode("utf-8-sig")
+    if text.count("[Events]") != 1 or "[Fonts]" in text:
+        raise ValueError("unexpected subtitle file")
+    return text.replace("[Events]", fonts + "[Events]").encode()
+
+
 def write(path, content):
     file = os.path.join(OUT, path)
     os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -154,7 +180,7 @@ def arc_poster(arc, other):
 
 def main():
     with ThreadPoolExecutor(6) as pool:
-        sheet, subtitles = pool.submit(read_sheet), pool.submit(read_subtitles)
+        sheet, subtitles, fonts = pool.submit(read_sheet), pool.submit(read_subtitles), pool.submit(font_section)
         stills = pool.submit(lambda: [(e["image"] or {}).get("original") for e in json.loads(get("https://api.tvmaze.com/shows/1505/episodes")[0])])
         cinemeta = pool.submit(lambda: json.loads(get(f"https://v3-cinemeta.strem.io/meta/series/{ANIME}.json")[0])["meta"]["videos"])
         groups = [f for f in listing(FOLDER) if f[2]]
@@ -166,7 +192,7 @@ def main():
         contents = list(pool.map(lambda x: listing(x[2]), folders))
         files = {i: name for c in contents for i, name, is_dir in c if not is_dir and re.search(r"\.(mkv|mp4)$", name)}
         sizes = dict(zip(files, pool.map(size_of, files)))
-        sheet, subtitles, cinemeta, stills = sheet.result(), subtitles.result(), cinemeta.result(), stills.result()
+        sheet, subtitles, fonts, cinemeta, stills = sheet.result(), subtitles.result(), fonts.result(), cinemeta.result(), stills.result()
     ordered = sorted((v for v in cinemeta if v["season"] > 0), key=lambda v: (v["season"], v["episode"]))
     anime = dict(zip((n for n in itertools.count(1) if n not in NOT_IN_CINEMETA), ordered))
 
@@ -232,8 +258,8 @@ def main():
                 "behaviorHints": {"notWebReady": True, "bingeGroup": "fun-pace", "filename": name, **({"videoSize": size} if size else {})},
             }
             if sub:
-                write(f"subtitles/{cut['id']}.ass", get(sub)[0])
-                stream["subtitles"] = [{"id": f"{cut['id']}-en", "lang": "eng", "url": f"{SITE}/subtitles/{cut['id']}.ass"}]
+                write(f"subtitles/{cut['id']}.ass", with_fonts(get(sub)[0], fonts))
+                stream["subtitles"] = [{"id": f"{cut['id']}-en", "lang": "eng", "url": f"{SITE}/subtitles/{cut['id']}.ass?v=2"}]
             write(f"stream/series/{cut['id']}.json", {"streams": [stream]})
 
     if len({v["id"] for v in videos}) != len(videos):
